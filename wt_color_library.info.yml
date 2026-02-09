@@ -1,0 +1,7 @@
+name: 'WT Color Library'
+type: module
+description: 'Lightweight styling for color taxonomy selection using Entity Reference views.'
+core_version_requirement: ^10 || ^11
+package: Custom
+dependencies:
+  - drupal:options

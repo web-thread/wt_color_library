@@ -1,0 +1,9 @@
+main:
+  version: 1.1
+  css:
+    theme:
+      css/wt_color_library.css: {}
+  js:
+    js/wt_color_library.js: {}
+  dependencies:
+    - core/drupal

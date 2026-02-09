@@ -1,0 +1,79 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Markup;
+
+/**
+ * Implements hook_field_widget_single_element_form_alter().
+ */
+function wt_color_library_field_widget_single_element_form_alter(&$element, FormStateInterface $form_state, $context) {
+  // Get the field definition.
+  $field_definition = $context['items']->getFieldDefinition();
+
+  // 1. Handle the Hex Color Field
+  if ($field_definition->getName() === 'field_wt_color_hex') {
+    if (isset($element['value'])) {
+      // Force type to color
+      $element['value']['#type'] = 'color';
+      
+      // Set default to white if empty so it doesn't look like a bug (black)
+      if (empty($element['value']['#default_value'])) {
+        $element['value']['#default_value'] = '#ffffff';
+      }
+      unset($element['value']['#size']);
+      unset($element['value']['#maxlength']);
+    }
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function wt_color_library_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+
+  // A. CONTENT TYPE FORM: Style the Reference Radios
+  // ------------------------------------------------
+  $ref_field_name = 'field_wt_color_library_ref'; // Your reference field on Nodes
+
+  if (isset($form[$ref_field_name])) {
+    $form['#attached']['library'][] = 'wt_color_library/main';
+
+    if (isset($form[$ref_field_name]['widget']['#options'])) {
+      foreach ($form[$ref_field_name]['widget']['#options'] as $key => $label) {
+        // Allow HTML in labels (whitelisting our swatches)
+        if (is_string($label) && strpos($label, 'data-wtcolorlibrary') !== false) {
+          $form[$ref_field_name]['widget']['#options'][$key] = Markup::create($label);
+        }
+      }
+    }
+  }
+
+  // B. TAXONOMY TERM FORM: Validation / Sanitization
+  // ------------------------------------------------
+  // Target the specific vocabulary form IDs
+  if ($form_id === 'taxonomy_term_wt_color_library_form' || $form_id === 'taxonomy_term_wt_color_library_edit_form') {
+    // Add a custom validate handler to manage the "One or the Other" logic
+    $form['#validate'][] = 'wt_color_library_term_validate';
+  }
+}
+
+/**
+ * Custom Validation Handler for Taxonomy Terms.
+ * Ensures we don't save both a Hex and a CSS value.
+ */
+function wt_color_library_term_validate(&$form, FormStateInterface $form_state) {
+  // Get current values
+  $css_value = $form_state->getValue(['field_wt_color_css', 0, 'value']);
+  
+  // Logic: "CSS Code" takes priority.
+  // Since a Color Input (Hex) always has a value (it can't be null in HTML),
+  // we cannot ask the user to "empty" it.
+  // Instead, if the user entered CSS, we programmatically clear the Hex value.
+  if (!empty($css_value)) {
+    // Set Hex field to NULL in the form state so it saves as empty in DB.
+    $form_state->setValue(['field_wt_color_hex', 0, 'value'], NULL);
+    
+    // Optional: Set a message so the user knows what happened.
+    // \Drupal::messenger()->addMessage('Custom CSS detected. The Hex Color picker value was ignored.', 'status');
+  }
+}
