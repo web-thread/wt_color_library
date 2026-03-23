@@ -55,10 +55,12 @@ Once the module is installed, follow these steps to use it on your site:
 3. ATTACH THE FIELD TO YOUR CONTENT
    To use the color selector on a content type (e.g., Article):
    a. Go to Structure > Content Types > [Your Content Type] > Manage fields.
-   b. Click "Add field".
-   c. Choose "Re-use an existing field".
-   d. Select "Entity reference: field_wt_color_library_ref".
-   e. Save the field settings.
+   b. Click "Add field", choose "Re-use an existing field", and select 
+      "Entity reference: field_wt_color_library_ref".
+   c. On the Field Settings page, scroll down to "Reference type".
+   d. Change "Reference method" to: "Views: Filter by an entity reference view".
+   e. Under "View used to select the entities", select: "color - Entity Reference".
+   f. Save the field settings.
 
 4. SET UP THE WIDGET
    a. Click the "Manage form display" tab for your content type.
@@ -68,6 +70,35 @@ Once the module is installed, follow these steps to use it on your site:
    
    Now, when you create or edit a node of that type, your editors will see a 
    grid of interactive visual color swatches!
+
+5. THEMING / TWIG USAGE (Front-end)
+   To output the selected color in your theme, you need to extract the values 
+   from the referenced taxonomy term in your Twig templates (e.g., inside 
+   `node.html.twig` or `paragraph.html.twig`).
+   
+   Here is a working example of how to check for the CSS value first, fall 
+   back to the Hex value, and apply it as an inline background style using 
+   Drupal's attributes array:
+   
+   {# COLOR LOGIC #}
+   {% if node.field_wt_color_library_ref.entity %}
+     {% set color_term = node.field_wt_color_library_ref.entity %}
+     {% set css_val = color_term.field_wt_color_css.value %}
+     {% set hex_val = color_term.field_wt_color_hex.value %}
+     
+     {# CSS value takes priority over Hex #}
+     {% set final_color_value = css_val ? css_val : hex_val %}
+     
+     {% if final_color_value %}
+       {% set classes = classes|merge(['bkgcolor']) %}
+       {% set attributes = attributes.setAttribute('style', attributes.style ~ ' background: ' ~ final_color_value ~ ';') %}
+     {% endif %}
+   {% endif %}
+   
+   {# Example HTML output #}
+   <article{{ attributes.addClass(classes) }}>
+     {{ content }}
+   </article>
 
 LICENSE
 -------
