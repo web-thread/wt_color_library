@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.taxonomy_term.field_wt_color_hex
+    - taxonomy.vocabulary.wt_color_library
+id: taxonomy_term.wt_color_library.field_wt_color_hex
+field_name: field_wt_color_hex
+entity_type: taxonomy_term
+bundle: wt_color_library
+label: 'Flat color'
+description: "Select a basic flat color.<br>\r\n<strong>Note:</strong> If you enter a value in the 'CSS Color Code' field below, this selection will be ignored and reset."
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

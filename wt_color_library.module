@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @file
+ * Contains primary hooks and logic for the WT Color Library module.
+ */
+
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Markup;
 
@@ -75,5 +80,81 @@ function wt_color_library_term_validate(&$form, FormStateInterface $form_state) 
     
     // Optional: Set a message so the user knows what happened.
     // \Drupal::messenger()->addMessage('Custom CSS detected. The Hex Color picker value was ignored.', 'status');
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for 'taxonomy_overview_terms'.
+ */
+function wt_color_library_form_taxonomy_overview_terms_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // 1. Ensure we are only altering the 'wt_color_library' vocabulary.
+  $vocabulary = $form_state->get(['taxonomy', 'vocabulary']);
+  if ($vocabulary && $vocabulary->id() === 'wt_color_library') {
+
+    // 2. Attach your custom library so the CSS/JS applies.
+    $form['#attached']['library'][] = 'wt_color_library/main';
+
+    // 3. Add a new 'Color Preview' column to the table header after 'term'.
+    $new_header = [];
+    foreach ($form['terms']['#header'] as $key => $header_item) {
+      $new_header[$key] = $header_item;
+      if ($key === 'term') {
+        $new_header['swatch'] = t('Color Preview');
+      }
+    }
+    $form['terms']['#header'] = $new_header;
+
+    $term_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
+
+    // 4. Iterate through the table rows.
+    foreach (\Drupal\Core\Render\Element::children($form['terms']) as $key) {
+      // Keys look like 'tid:33:0' (tid : ID : depth).
+      if (strpos($key, 'tid:') === 0) {
+        
+        // Extract the actual ID (the number between the colons).
+        $parts = explode(':', $key);
+        $tid = $parts[1] ?? NULL;
+
+        if ($tid) {
+          /** @var \Drupal\taxonomy\TermInterface $term */
+          $term = $term_storage->load($tid);
+
+          if ($term) {
+            // Safely get the values.
+            $css_value = $term->hasField('field_wt_color_css') && !$term->get('field_wt_color_css')->isEmpty() ? $term->get('field_wt_color_css')->value : NULL;
+            $hex_value = $term->hasField('field_wt_color_hex') && !$term->get('field_wt_color_hex')->isEmpty() ? $term->get('field_wt_color_hex')->value : NULL;
+            $color_value = $css_value ?: $hex_value;
+
+            $swatch_markup = '';
+            if ($color_value) {
+              $safe_value = htmlspecialchars($color_value, ENT_QUOTES, 'UTF-8');
+              $swatch_markup = '<span class="wt-color-swatch" data-wtcolorlibrary="' . $safe_value . '"></span>';
+            }
+
+            // 5. Reconstruct the row to insert the swatch right after 'term'.
+            $new_row = [];
+            
+            // First, copy over any render array properties (like #attributes, #weight).
+            foreach ($form['terms'][$key] as $prop_key => $prop_val) {
+              if (strpos($prop_key, '#') === 0) {
+                $new_row[$prop_key] = $prop_val;
+              }
+            }
+
+            // Next, add the actual table cells in the correct order.
+            foreach (\Drupal\Core\Render\Element::children($form['terms'][$key]) as $row_key) {
+              $new_row[$row_key] = $form['terms'][$key][$row_key];
+              if ($row_key === 'term') {
+                $new_row['swatch'] = [
+                  '#type' => 'markup',
+                  '#markup' => Markup::create($swatch_markup),
+                ];
+              }
+            }
+            $form['terms'][$key] = $new_row;
+          }
+        }
+      }
+    }
   }
 }

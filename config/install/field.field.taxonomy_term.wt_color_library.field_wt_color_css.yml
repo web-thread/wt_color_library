@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.taxonomy_term.field_wt_color_css
+    - taxonomy.vocabulary.wt_color_library
+id: taxonomy_term.wt_color_library.field_wt_color_css
+field_name: field_wt_color_css
+entity_type: taxonomy_term
+bundle: wt_color_library
+label: 'Gradient color (css code)'
+description: 'e.q: linear-gradient(90deg,rgba(42, 123, 155, 1) 0%, rgba(87, 199, 133, 1) 50%, rgba(237, 221, 83, 1) 100%)'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

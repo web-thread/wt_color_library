@@ -4,6 +4,8 @@
  */
 
 (function (Drupal) {
+  'use strict';
+  
   Drupal.behaviors.wtColorLibrary = {
     attach: function (context, settings) {
       const swatches = context.querySelectorAll('span[data-wtcolorlibrary]');

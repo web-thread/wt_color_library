@@ -1,0 +1,8 @@
+langcode: en
+status: true
+dependencies: {  }
+name: 'Color library'
+vid: wt_color_library
+description: "Based on brand's pallete, plus some classic background colors."
+weight: 0
+new_revision: false
